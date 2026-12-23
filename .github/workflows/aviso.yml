@@ -1,0 +1,28 @@
+# Repositório verlac/fda-aviso-acerto: só repassa o aviso para a busca do estoque.
+# Quem chama (o Acerto, ao salvar uma nota e depois da rodada de hora em hora) usa uma chave
+# que só alcança ESTE repositório (Actions: leitura e escrita). Ela não muda arquivos daqui
+# e não lê segredos.
+# A chave que chama o estoque (segredo ESTOQUE_DISPARO) fica guardada aqui, no GitHub.
+name: Aviso do Acerto
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: aviso
+  cancel-in-progress: false
+
+jobs:
+  disparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Chamar a busca do estoque (Caixa do Acerto, processar)
+        env:
+          GH_TOKEN: ${{ secrets.ESTOQUE_DISPARO }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::error::Falta o segredo ESTOQUE_DISPARO."; exit 1; fi
+          gh workflow run acerto-caixa.yml -R verlac/FDA-Estoque --ref main -f modo=processar -f origem=aviso
+          echo "Busca do estoque chamada."
